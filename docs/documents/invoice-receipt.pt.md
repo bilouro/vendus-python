@@ -62,6 +62,26 @@ client.documents.create_invoice_receipt(
 client.documents.create_invoice_receipt(register_id=1, items=[...], payments=[...])
 ```
 
+## Observações do documento
+
+Passa `notes` para texto livre sobre o documento como um todo, à parte das linhas de
+itens. A Vendus imprime-o em **Observações** e guarda-o como `observations` do documento:
+
+```python
+fr = client.documents.create_invoice_receipt(
+    register_id=1,
+    items=[...],
+    payments=[...],
+    notes="ADSE 123456789\nCódigos de fisioterapia: 5021, 5022",
+)
+
+client.documents.get(fr.id).observations  # o texto guardado
+```
+
+As quebras de linha são mantidas no documento impresso; um texto em branco é tratado como
+sem observações. Ver [Fatura → Observações do documento](invoice.md#document-notes) para o
+comportamento completo e a orientação sobre o tamanho.
+
 ## Variante async
 
 ```python

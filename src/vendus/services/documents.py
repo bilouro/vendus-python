@@ -108,11 +108,19 @@ def _serialize_items(items: list[DocumentItem]) -> list[dict[str, Any]]:
     ]
 
 
+def _clean_notes(notes: str | None) -> str | None:
+    """Trim document-level notes; blank text (empty or whitespace only) means none."""
+    if notes is None:
+        return None
+    return notes.strip() or None
+
+
 def _apply_optional(
     body: dict[str, Any],
     client: ClientData | None,
     external_reference: str | None,
     mode: DocumentMode | None,
+    notes: str | None = None,
 ) -> None:
     """Attach the fields shared by every create call, only when provided."""
     serialized_client = _serialize_client(client)
@@ -123,6 +131,11 @@ def _apply_optional(
     # Omit `mode` to let Vendus fall back to the register's configured mode.
     if mode is not None:
         body["mode"] = mode.value
+    # Document-level notes: Vendus stores the request field `notes` as the
+    # document's `observations` and prints it as "Observações" on the document.
+    cleaned_notes = _clean_notes(notes)
+    if cleaned_notes is not None:
+        body["notes"] = cleaned_notes
 
 
 def _build_invoice_body(
@@ -131,13 +144,14 @@ def _build_invoice_body(
     client: ClientData | None,
     external_reference: str | None,
     mode: DocumentMode | None = None,
+    notes: str | None = None,
 ) -> dict[str, Any]:
     body: dict[str, Any] = {
         "type": DocumentType.INVOICE.value,
         "register_id": register_id,
         "items": _serialize_items(items),
     }
-    _apply_optional(body, client, external_reference, mode)
+    _apply_optional(body, client, external_reference, mode, notes)
     return body
 
 
@@ -176,6 +190,7 @@ def _build_paid_invoice_body(
     client: ClientData | None,
     external_reference: str | None,
     mode: DocumentMode | None = None,
+    notes: str | None = None,
 ) -> dict[str, Any]:
     """Build a paid-on-issue invoice body (FR / FS) — both require `payments`."""
     body: dict[str, Any] = {
@@ -184,7 +199,7 @@ def _build_paid_invoice_body(
         "items": _serialize_items(items),
         "payments": _serialize_payments(payments),
     }
-    _apply_optional(body, client, external_reference, mode)
+    _apply_optional(body, client, external_reference, mode, notes)
     return body
 
 
@@ -195,9 +210,17 @@ def _build_invoice_receipt_body(
     client: ClientData | None,
     external_reference: str | None,
     mode: DocumentMode | None = None,
+    notes: str | None = None,
 ) -> dict[str, Any]:
     return _build_paid_invoice_body(
-        DocumentType.INVOICE_RECEIPT, register_id, items, payments, client, external_reference, mode
+        DocumentType.INVOICE_RECEIPT,
+        register_id,
+        items,
+        payments,
+        client,
+        external_reference,
+        mode,
+        notes,
     )
 
 
@@ -208,6 +231,7 @@ def _build_simplified_invoice_body(
     client: ClientData | None,
     external_reference: str | None,
     mode: DocumentMode | None = None,
+    notes: str | None = None,
 ) -> dict[str, Any]:
     return _build_paid_invoice_body(
         DocumentType.SIMPLIFIED_INVOICE,
@@ -217,6 +241,7 @@ def _build_simplified_invoice_body(
         client,
         external_reference,
         mode,
+        notes,
     )
 
 
@@ -363,6 +388,8 @@ def _parse_document(data: dict[str, Any]) -> Document:
         hash=data.get("hash"),
         atcud=data.get("atcud"),
         tax_authority_id=data.get("tax_authority_id"),
+        # An empty string means "no notes" — normalized to None.
+        observations=data.get("observations") or None,
         qrcode=data.get("qrcode"),
         output=data.get("output"),
         output_data=data.get("output_data"),
@@ -387,6 +414,7 @@ class DocumentsService(BaseService):
         client: ClientData | None = None,
         external_reference: str | None = None,
         mode: DocumentMode | None = None,
+        notes: str | None = None,
     ) -> Document:
         """Issue an invoice (FT).
 
@@ -399,9 +427,16 @@ class DocumentsService(BaseService):
             mode: Working mode. Pass ``DocumentMode.TESTS`` to issue a non-fiscal
                 test document that is not reported to the AT. Omit to use the
                 register's configured mode.
+            notes: Free text about the document as a whole, apart from its line
+                items. Vendus prints it on the document as "Observações" and
+                returns it as ``Document.observations`` when the document is
+                read back with :meth:`get`. Line breaks are kept on the printed
+                document. Leading and trailing whitespace is trimmed; text that
+                is empty or only whitespace is treated as no notes and nothing
+                is sent. No maximum length is enforced — keep it to a few lines.
         """
         body = _build_invoice_body(
-            register_id, items, client, external_reference, self._effective_mode(mode)
+            register_id, items, client, external_reference, self._effective_mode(mode), notes
         )
         response = self._request("POST", _PATH, json=body)
         return _parse_document(response.json())
@@ -413,9 +448,10 @@ class DocumentsService(BaseService):
         client: ClientData | None = None,
         external_reference: str | None = None,
         mode: DocumentMode | None = None,
+        notes: str | None = None,
     ) -> Document:
         body = _build_invoice_body(
-            register_id, items, client, external_reference, self._effective_mode(mode)
+            register_id, items, client, external_reference, self._effective_mode(mode), notes
         )
         response = await self._request_async("POST", _PATH, json=body)
         return _parse_document(response.json())
@@ -430,6 +466,7 @@ class DocumentsService(BaseService):
         client: ClientData | None = None,
         external_reference: str | None = None,
         mode: DocumentMode | None = None,
+        notes: str | None = None,
     ) -> Document:
         """Issue a Fatura-Recibo (FR).
 
@@ -446,9 +483,19 @@ class DocumentsService(BaseService):
             client: Client data — omit for final consumer.
             external_reference: Your internal reference. Enables safe POST retries.
             mode: ``DocumentMode.TESTS`` for a non-fiscal test document.
+            notes: Free text about the document as a whole, apart from its line
+                items — printed as "Observações" and read back as
+                ``Document.observations`` (see :meth:`create_invoice`). Trimmed;
+                blank text is treated as no notes.
         """
         body = _build_invoice_receipt_body(
-            register_id, items, payments, client, external_reference, self._effective_mode(mode)
+            register_id,
+            items,
+            payments,
+            client,
+            external_reference,
+            self._effective_mode(mode),
+            notes,
         )
         response = self._request("POST", _PATH, json=body)
         return _parse_document(response.json())
@@ -461,9 +508,16 @@ class DocumentsService(BaseService):
         client: ClientData | None = None,
         external_reference: str | None = None,
         mode: DocumentMode | None = None,
+        notes: str | None = None,
     ) -> Document:
         body = _build_invoice_receipt_body(
-            register_id, items, payments, client, external_reference, self._effective_mode(mode)
+            register_id,
+            items,
+            payments,
+            client,
+            external_reference,
+            self._effective_mode(mode),
+            notes,
         )
         response = await self._request_async("POST", _PATH, json=body)
         return _parse_document(response.json())
@@ -478,15 +532,26 @@ class DocumentsService(BaseService):
         client: ClientData | None = None,
         external_reference: str | None = None,
         mode: DocumentMode | None = None,
+        notes: str | None = None,
     ) -> Document:
         """Issue a Fatura Simplificada (FS).
 
         A simplified invoice for retail / final-consumer sales (subject to AT
         amount limits). Like a Fatura-Recibo, it is paid on issue, so `payments`
         is **required**. The client is usually omitted (final consumer).
+
+        ``notes`` is free text about the document as a whole — printed as
+        "Observações" and read back as ``Document.observations`` (see
+        :meth:`create_invoice`). Trimmed; blank text is treated as no notes.
         """
         body = _build_simplified_invoice_body(
-            register_id, items, payments, client, external_reference, self._effective_mode(mode)
+            register_id,
+            items,
+            payments,
+            client,
+            external_reference,
+            self._effective_mode(mode),
+            notes,
         )
         response = self._request("POST", _PATH, json=body)
         return _parse_document(response.json())
@@ -499,9 +564,16 @@ class DocumentsService(BaseService):
         client: ClientData | None = None,
         external_reference: str | None = None,
         mode: DocumentMode | None = None,
+        notes: str | None = None,
     ) -> Document:
         body = _build_simplified_invoice_body(
-            register_id, items, payments, client, external_reference, self._effective_mode(mode)
+            register_id,
+            items,
+            payments,
+            client,
+            external_reference,
+            self._effective_mode(mode),
+            notes,
         )
         response = await self._request_async("POST", _PATH, json=body)
         return _parse_document(response.json())
@@ -571,7 +643,8 @@ class DocumentsService(BaseService):
 
         Args:
             reference_document_id: id of the FT/FR being credited (R13).
-            reason: Free-text reason, stored as the document's notes.
+            reason: Free-text reason, sent as the document's notes — read back
+                as ``Document.observations``.
             lines: Restrict the credit to specific rows/quantities (partial credit).
                 Omit to credit every still-creditable line of the document.
             external_reference: Your internal reference. Enables safe POST retries.

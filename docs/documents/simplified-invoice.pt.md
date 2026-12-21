@@ -38,8 +38,9 @@ print(fs.number)  # "FS 2026/1"
 ## Parâmetros
 
 Mesma forma que `create_invoice_receipt`: `register_id`, `items`, `payments`
-(**obrigatório**), e opcionais `client`, `external_reference`, `mode`. Ver
-[Métodos de pagamento](payment-methods.md).
+(**obrigatório**), e opcionais `client`, `external_reference`, `mode`, `notes`. Ver
+[Métodos de pagamento](payment-methods.md); `notes` é o texto de "Observações" do
+documento — ver [Fatura → Observações do documento](invoice.md#document-notes).
 
 ## Notas
 

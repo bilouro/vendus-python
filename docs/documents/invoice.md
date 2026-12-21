@@ -77,6 +77,8 @@ print(invoice.qrcode)         # "A:123456789*B:..."
 | `items` | `list[DocumentItem]` | Yes | At least one item |
 | `client` | `ClientData \| None` | No | Omit = final consumer |
 | `external_reference` | `str` | No | Enables safe POST retries |
+| `mode` | `DocumentMode \| None` | No | `TESTS` for a non-fiscal test document |
+| `notes` | `str \| None` | No | Document-level notes, printed as "Observações" — see [below](#document-notes) |
 
 ## Three client shapes
 
@@ -132,6 +134,48 @@ Common codes:
 | M10 | Cash VAT regime |
 | M16 | Exempt Article 14.º RITI (intra-community) |
 | M99 | Not subject; not taxed |
+
+## Document notes (Observações) { #document-notes }
+
+Use `notes` for free text that belongs to the **document as a whole** rather than to one
+of its lines — an insurance or membership number, a purchase-order reference, payment
+instructions:
+
+```python
+invoice = client.documents.create_invoice(
+    register_id=1,
+    client=ClientData(name="Maria Santos", fiscal_id="123456789"),
+    items=[...],
+    notes="ADSE 123456789\nPhysiotherapy codes: 5021, 5022",
+)
+```
+
+Vendus prints the text on the document in an **Observações** block of its own — between
+the header row (date / due date / tax id / reference) and the items table — and stores it
+as the document's `observations`:
+
+```python
+client.documents.get(invoice.id).observations  # "ADSE 123456789\nPhysiotherapy codes: ..."
+```
+
+- Available on `create_invoice`, `create_invoice_receipt` and `create_simplified_invoice`
+  (sync and async). A [credit note](credit-note.md) stores its `reason` in the same field.
+- Sent as the Vendus request field `notes`; read back as `observations`
+  (`GET /documents/{id}`). The create response does not carry it, so
+  `invoice.observations` is `None` right after creation — read the document back with
+  `get()` to see what was stored.
+- **Line breaks are kept.** Each `\n` (or `\r\n`) starts a new line on the printed
+  document, and an empty line stays empty. Accented characters and symbols such as
+  `€ & < > "` print as sent.
+- Leading and trailing whitespace is trimmed. Text that is empty or only whitespace is
+  treated as **no notes** — nothing is sent, and no error is raised.
+- **Keep it to a few lines.** The SDK enforces no maximum length and Vendus documents
+  none. In live tests 3,000 characters printed in full on a one-page document; 10,000
+  characters were accepted and printed in full as well, but the notes ran past the first
+  page and the rest of the PDF layout broke.
+- A **test-mode** document cannot be read back, so its `observations` cannot be checked
+  with `get()`; on its PDF Vendus appends its own "Documento emitido para fins de
+  Formação. Não tem validade fiscal." sentence to the notes.
 
 ## Reversing an invoice
 

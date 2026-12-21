@@ -180,6 +180,7 @@ The wire format of every operation is asserted by unit tests (respx mocks), and 
 | `create_invoice_receipt` (FR) | ✅ | ✅ test + real (+ payment variations) |
 | `create_receipt` (RG) | ✅ | ✅ test + real (references an invoice) |
 | `create_credit_note` (NC) | ✅ | ✅ real (full + partial; credits FT/FR/FS) |
+| `notes` on FT / FS / FR | ✅ | ✅ test (printed as "Observações" on the PDF); read-back as `observations` on real NCs |
 | `cancel` | ✅ | ✅ refuses FT/FR/NC; cancels a receipt (RG) |
 | `list_payment_methods` / `list_registers` / `list` / `get` | ✅ | ✅ read-only |
 
@@ -194,6 +195,7 @@ The wire format of every operation is asserted by unit tests (respx mocks), and 
 - **PII redaction** — fiscal_id, email, phone, address are automatically redacted from logs.
 - **NIF validation** — Portuguese NIF check digit verified locally before any API call.
 - **Exception hierarchy** — catch `ValidationError` for local issues, `AuthenticationError` for bad keys, `RateLimitError` for 429s, or `VendusError` for everything.
+- **Document notes** — `notes="..."` on an invoice, invoice-receipt or simplified invoice prints free text under "Observações", apart from the line items; read it back as `Document.observations`.
 - **AT communication is opaque** — Vendus is the certified party. Hash, ATCUD, and QR code come ready from Vendus; the SDK never talks to AT directly.
 
 ## Development

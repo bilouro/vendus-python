@@ -11,6 +11,11 @@ What is and isn't live-validated here, and why:
   retrievable or cancellable via ``/documents/{id}`` (both return "não existe"),
   so these tests cannot clean up after themselves — the documents are non-fiscal,
   not listed, and harmless.
+- ``notes`` (document-level "Observações") is sent on a test-mode FR. Because test
+  documents cannot be read back, this proves Vendus accepts the field on an FR; the
+  stored ``observations`` can only be read from a real document. (How the text is
+  printed was validated manually once, on the PDF returned at creation with
+  ``output=pdf``: FT, FS and FR, line breaks kept, up to 10,000 characters.)
 - ``list_payment_methods``, ``list`` and ``get`` are validated read-only.
 - ``create_credit_note`` (NC) is NOT in this automated suite: it must GET a real
   (retrievable) original to credit, so it cannot run in test mode, and crediting a
@@ -217,6 +222,32 @@ def test_invoice_receipt_in_test_mode(
         payments=[Payment(method_id=method.id, amount=Decimal("1.23"))],
         external_reference="vendus-python-itest-fr",
         mode=DocumentMode.TESTS,
+    )
+
+    assert receipt.id > 0
+    assert receipt.type == DocumentType.INVOICE_RECEIPT
+    assert receipt.number
+    assert not receipt.tax_authority_id
+
+
+@requires_creds
+def test_invoice_receipt_with_notes_in_test_mode(
+    client: VendusClient,
+    register_id: int,
+    items: list[DocumentItem],
+) -> None:
+    """Issue a test-mode FR carrying multi-line document notes.
+
+    Vendus must accept `notes` on an FR. The stored text (`observations`) cannot be
+    asserted here: a test-mode document is not retrievable via /documents/{id}.
+    """
+    receipt = client.documents.create_invoice_receipt(
+        register_id=register_id,
+        items=items,
+        payments=[Payment(method_id=_first_method_id(client), amount=Decimal("1.23"))],
+        external_reference="vendus-python-itest-fr-notes",
+        mode=DocumentMode.TESTS,
+        notes="vendus-python integration test\nsecond line of the notes",
     )
 
     assert receipt.id > 0

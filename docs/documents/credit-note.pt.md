@@ -56,7 +56,7 @@ print(nc.gross_amount)   # o valor creditado
 | Parâmetro | Tipo | Obrigatório | Descrição |
 |---|---|---|---|
 | `reference_document_id` | `int` | Sim | id da FT/FR original a creditar |
-| `reason` | `str` | Sim | Motivo da nota de crédito (exigido pela AT) |
+| `reason` | `str` | Sim | Motivo da nota de crédito (exigido pela AT). Guardado como as observações do documento — lido de volta como `Document.observations` |
 | `lines` | `list[CreditLine] \| None` | Não | Creditar só linhas/quantidades específicas (parcial); omite para o documento inteiro |
 | `external_reference` | `str` | Não | Permite retries seguros do POST |
 | `mode` | `DocumentMode \| None` | Não | `TESTS` para uma NC de teste (não-fiscal) |

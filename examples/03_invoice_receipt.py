@@ -32,6 +32,8 @@ fr = client.documents.create_invoice_receipt(
     ],
     payments=[Payment(method_id=cash.id, amount=Decimal("90.00"))],
     external_reference="FR-2026-001",
+    # Optional: free text about the whole document, printed under "Observações".
+    notes="Purchase order PO-4471",
 )
 
 print(f"Issued {fr.number} for {fr.gross_amount} EUR")

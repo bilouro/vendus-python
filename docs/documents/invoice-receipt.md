@@ -62,6 +62,26 @@ client.documents.create_invoice_receipt(
 client.documents.create_invoice_receipt(register_id=1, items=[...], payments=[...])
 ```
 
+## Document notes (Observações)
+
+Pass `notes` for free text about the document as a whole, apart from its line items.
+Vendus prints it under **Observações** and stores it as the document's `observations`:
+
+```python
+fr = client.documents.create_invoice_receipt(
+    register_id=1,
+    items=[...],
+    payments=[...],
+    notes="ADSE 123456789\nPhysiotherapy codes: 5021, 5022",
+)
+
+client.documents.get(fr.id).observations  # the stored text
+```
+
+Line breaks are kept on the printed document; blank text is treated as no notes. See
+[Invoice → Document notes](invoice.md#document-notes) for the full behaviour and the
+size guidance.
+
 ## Async variant
 
 ```python

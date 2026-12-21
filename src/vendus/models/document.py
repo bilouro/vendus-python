@@ -143,6 +143,15 @@ class Document(BaseModel):
             "document to the AT; empty for test-mode (non-fiscal) documents."
         ),
     )
+    observations: Optional[str] = Field(
+        default=None,
+        description=(
+            "Document-level notes, printed on the document as 'Observações'. Set with "
+            "the `notes` argument of the create methods (a credit note stores its "
+            "`reason` here). Vendus returns it when a document is read back with "
+            "`get()`; None when the document has none or the response omits it."
+        ),
+    )
     qrcode: Optional[str] = Field(default=None, description="AT QR code payload.")
     output: Optional[str] = None
     output_data: Optional[str] = None

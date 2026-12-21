@@ -77,6 +77,8 @@ print(invoice.qrcode)         # "A:123456789*B:..."
 | `items` | `list[DocumentItem]` | Sim | Pelo menos um item |
 | `client` | `ClientData \| None` | Não | Omitir = consumidor final |
 | `external_reference` | `str` | Não | Habilita retry seguro do POST |
+| `mode` | `DocumentMode \| None` | Não | `TESTS` para um documento de teste não-fiscal |
+| `notes` | `str \| None` | Não | Observações do documento, impressas como "Observações" — ver [abaixo](#document-notes) |
 
 ## Três formatos de cliente
 
@@ -132,6 +134,51 @@ Códigos comuns:
 | M10 | Regime de IVA de caixa |
 | M16 | Isento Artigo 14.º RITI (intracomunitária) |
 | M99 | Não sujeito; não tributado |
+
+## Observações do documento { #document-notes }
+
+Usa `notes` para texto livre que pertence ao **documento como um todo** e não a uma das
+suas linhas — um número de seguro ou de beneficiário, uma referência de encomenda,
+instruções de pagamento:
+
+```python
+invoice = client.documents.create_invoice(
+    register_id=1,
+    client=ClientData(name="Maria Santos", fiscal_id="123456789"),
+    items=[...],
+    notes="ADSE 123456789\nCódigos de fisioterapia: 5021, 5022",
+)
+```
+
+A Vendus imprime o texto no documento num bloco próprio de **Observações** — entre a
+linha de cabeçalho (data / vencimento / contribuinte / referência) e a tabela de itens — e
+guarda-o como `observations` do documento:
+
+```python
+client.documents.get(invoice.id).observations  # "ADSE 123456789\nCódigos de fisioterapia: ..."
+```
+
+- Disponível em `create_invoice`, `create_invoice_receipt` e `create_simplified_invoice`
+  (sync e async). Uma [nota de crédito](credit-note.md) guarda o seu `reason` no mesmo
+  campo.
+- Enviado como o campo `notes` do pedido à Vendus; lido de volta como `observations`
+  (`GET /documents/{id}`). A resposta da criação não traz o campo, por isso
+  `invoice.observations` é `None` logo após a criação — lê o documento com `get()` para
+  ver o que ficou guardado.
+- **As quebras de linha são mantidas.** Cada `\n` (ou `\r\n`) começa uma nova linha no
+  documento impresso, e uma linha vazia fica vazia. Caracteres acentuados e símbolos como
+  `€ & < > "` são impressos tal como enviados.
+- Os espaços no início e no fim são removidos. Um texto vazio ou só com espaços é tratado
+  como **sem observações** — nada é enviado e não é levantado nenhum erro.
+- **Mantém o texto em poucas linhas.** O SDK não impõe um tamanho máximo e a Vendus não
+  documenta nenhum. Em testes ao vivo, 3000 caracteres foram impressos por inteiro num
+  documento de uma página; 10 000 caracteres também foram aceites e impressos por
+  inteiro, mas as observações passaram da primeira página e o resto do layout do PDF
+  ficou desfeito.
+- Um documento em **modo de teste** não pode ser lido de volta, por isso as suas
+  `observations` não podem ser conferidas com `get()`; no PDF, a Vendus acrescenta às
+  observações a sua própria frase "Documento emitido para fins de Formação. Não tem
+  validade fiscal.".
 
 ## Reverter uma fatura
 

@@ -97,6 +97,13 @@ the line-item fields). The live-verified facts a contributor must respect:
 - **`mode` inherits the register's mode** (test on new accounts). Set
   `VendusClient(default_mode=DocumentMode.NORMAL)` for real documents, or pass `mode=`
   per call. Forgetting it silently produces a test document.
+- **Document notes are `notes` on the way in and `observations` on the way out.** The
+  request field `notes` (top level of `POST /documents`) is accepted on FT / FS / FR and
+  printed as an "Observações" block above the items table, line breaks kept (verified in
+  test mode, on the PDF returned at creation). It is stored as the document's
+  `observations`, which only `GET /documents/{id}` returns — not the create response
+  (read-back verified on real credit notes, whose `reason` is sent as `notes`). No length
+  limit was found up to 10,000 characters, but past one page the PDF layout breaks.
 - **Unknown document type codes** map to `DocumentType.UNKNOWN` (the raw code stays in
   `raw_response`) — never crash on a type the enum does not model.
 

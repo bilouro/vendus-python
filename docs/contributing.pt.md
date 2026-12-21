@@ -98,6 +98,14 @@ respeitar:
 - **O `mode` herda o modo da caixa** (teste em contas novas). Define
   `VendusClient(default_mode=DocumentMode.NORMAL)` para documentos reais, ou passa `mode=`
   por chamada. Esquecê-lo produz silenciosamente um documento de teste.
+- **As observações do documento são `notes` à entrada e `observations` à saída.** O campo
+  `notes` do pedido (nível de topo de `POST /documents`) é aceite em FT / FS / FR e
+  impresso num bloco "Observações" acima da tabela de itens, com as quebras de linha
+  mantidas (verificado em modo de teste, no PDF devolvido na criação). Fica guardado como
+  `observations` do documento, que só o `GET /documents/{id}` devolve — não a resposta da
+  criação (leitura verificada em notas de crédito reais, cujo `reason` é enviado como
+  `notes`). Não foi encontrado limite de tamanho até 10 000 caracteres, mas para lá de
+  uma página o layout do PDF desfaz-se.
 - **Códigos de tipo desconhecidos** mapeiam para `DocumentType.UNKNOWN` (o código real
   fica em `raw_response`) — nunca rebentar num tipo que o enum não modela.
 

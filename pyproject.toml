@@ -1,6 +1,6 @@
 [project]
 name = "vendus"
-version = "0.1.2"
+version = "1.0.0"
 description = "Unofficial Python SDK for the Vendus invoicing & POS API (Portugal): issue invoices, invoice-receipts, receipts and credit notes — AT faturação, typed, sync + async."
 readme = "README.md"
 requires-python = ">=3.9"
@@ -12,7 +12,7 @@ keywords = [
 ]
 authors = [{ name = "Victor Bilouro", email = "consulting@bilouro.com" }]
 classifiers = [
-    "Development Status :: 3 - Alpha",
+    "Development Status :: 5 - Production/Stable",
     "Intended Audience :: Developers",
     "License :: OSI Approved :: MIT License",
     "Operating System :: OS Independent",
@@ -67,6 +67,9 @@ packages = ["src/vendus"]
 [tool.ruff]
 line-length = 100
 target-version = "py39"
+# Newer ruff releases also format Python code blocks inside Markdown. The docs
+# snippets are hand-aligned on purpose, so keep ruff on the Python sources only.
+extend-exclude = ["*.md"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "N", "UP", "S", "B", "A", "C4", "PT", "RUF"]

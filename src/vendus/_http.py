@@ -21,6 +21,7 @@ from vendus._config import (
     USER_AGENT_PREFIX,
 )
 from vendus._logging import get_logger
+from vendus._version import __version__
 from vendus.exceptions import (
     APIError,
     AuthenticationError,
@@ -47,7 +48,7 @@ class HttpTransport:
         timeout: float = DEFAULT_TIMEOUT_SECONDS,
         max_retries: int = DEFAULT_MAX_RETRIES,
         backoff_factor: float = DEFAULT_BACKOFF_FACTOR,
-        sdk_version: str = "0.1.0",
+        sdk_version: str = __version__,
     ) -> None:
         self._auth = auth
         self._base_url = base_url.rstrip("/")

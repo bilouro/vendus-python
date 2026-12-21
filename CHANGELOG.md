@@ -6,6 +6,35 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-21
+
+First stable release. The public API is now covered by semantic versioning: breaking
+changes only in a new major version. Fully backward compatible with 0.1.x — nothing was
+removed or renamed.
+
+### Added
+- `notes` parameter on `create_invoice` (FT), `create_invoice_receipt` (FR) and
+  `create_simplified_invoice` (FS), sync + async — free text about the document as a
+  whole, apart from its line items. Sent as the Vendus request field `notes`; Vendus
+  prints it on the document as "Observações". Leading/trailing whitespace is trimmed,
+  and text that is empty or only whitespace is treated as no notes (nothing is sent, no
+  error). Omitted by default, so existing calls produce the same wire body as before.
+  Live-validated in test mode on FT, FS and FR: the text is printed in an "Observações"
+  block above the items table with its line breaks kept; 3,000 characters fit a
+  one-page document, and no length limit was found up to 10,000 (where the PDF layout
+  breaks).
+- `Document.observations` — the stored document-level notes, as returned by
+  `GET /documents/{id}` (`get()` / `get_async()`). This is where a document's `notes`
+  and a credit note's `reason` are read back; `None` when there are none.
+
+### Changed
+- Package status is now `Development Status :: 5 - Production/Stable`.
+
+### Fixed
+- `vendus.__version__` and the `User-Agent` header reported `0.1.0` on the 0.1.1 and
+  0.1.2 releases. They now match the released version, and a test keeps
+  `_version.py` and `pyproject.toml` in step.
+
 ## [0.1.2] - 2026-06-06
 
 Documentation/site release — no library code or wire behaviour changed.
@@ -137,7 +166,8 @@ changed.
 - `mypy --strict` passes with zero errors
 - `ruff check` / `ruff format` clean
 
-[Unreleased]: https://github.com/bilouro/vendus-python/compare/v0.1.2...HEAD
+[Unreleased]: https://github.com/bilouro/vendus-python/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/bilouro/vendus-python/compare/v0.1.2...v1.0.0
 [0.1.2]: https://github.com/bilouro/vendus-python/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/bilouro/vendus-python/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/bilouro/vendus-python/releases/tag/v0.1.0
